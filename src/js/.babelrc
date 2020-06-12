@@ -1,0 +1,12 @@
+{
+  "presets": ["cep", "@babel/preset-react"],
+  "plugins": [
+    [
+      "@babel/plugin-transform-runtime",
+      {
+        "corejs": 3,
+        "regenerator": true
+      }
+    ]
+  ]
+}
