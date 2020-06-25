@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@babel/runtime-corejs3": "7.10.2",
-    "cep-vfstring": "file:../cep-vfstring",
+    "cep-vfstring": "git+https://github.com/kennethormandy/cep-vfstring.git#v1.0.0",
     "fs-extra": "^6.0.1",
     "get-system-fonts": "2.0.1",
     "opentype.js": "1.3.3"
