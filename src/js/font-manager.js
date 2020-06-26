@@ -56,7 +56,7 @@ export async function getVariableFontData() {
         // preferred family name is the same.
         result[key] = {
           name: name,
-          fvar: font.tables.fvar || undefined,
+          fvar: font.tables.fvar || undefined
         };
       } else {
         // console.log(`Skip: ${filename}`);
