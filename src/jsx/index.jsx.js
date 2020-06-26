@@ -2,7 +2,16 @@ const id = "com.vfplugins.vfplugins-adobecc";
 
 function setTextFont(adobeFontName) {
   if (adobeFontName && app.selection && app.selection.length >= 1) {
-    var newTextFont = app.textFonts.getFontByName(adobeFontName);
+    try {
+      var newTextFont = app.textFonts.getFontByName(adobeFontName);
+    } catch (err) {
+      // Catches a strange error:
+      // Error: an Illustrator error occurred: 1430996551 ('GFKU')
+      // Seems possible it might be from an improperly built font, or
+      // one where there is no `textFont.name`.
+      // $.writeln("TextFont error");
+      // $.writeln("err", err);
+    }
 
     // This library is loaded into the ExtendScript environment
     // in the src/js/extendscript.js file, and then the library attaches
@@ -34,14 +43,25 @@ function getInfo() {
     if (hasAxisVector) {
       let obj = {
         adobeName: adobeName,
-        name: textFont.name,
         family: textFont.family,
         style: textFont.style,
-        axisVector: textFont.axisVector
-        // typename: textFont.typename, // TextFont
+        typename: textFont.typename // TextFont
         // The container in Illustrator, not applicable here
         // parent: textFont.parent
       };
+
+      // Need to use try...catch here
+      try {
+        obj["name"] = textFont.name;
+      } catch (err) {
+        // Catches:
+        // Error: an Illustrator error occurred: 1430996551 ('GFKU')
+        // See above comment
+      }
+
+      if (hasAxisVector) {
+        obj["axisVector"] = textFont.axisVector;
+      }
 
       fonts.push(obj);
     }
