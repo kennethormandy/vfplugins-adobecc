@@ -50,7 +50,7 @@ class FamilyControls extends Component {
     if (inCEPEnvironment()) {
       const info = await evalExtendscript(`$.global["${id}"].getInfo()`);
       const extensionPath = await getExtensionPath();
-      this.ccFonts = info.fonts;
+      this.ccFonts = info.fonts || [];
       this.setState({
         name: info.name,
         version: info.version,
