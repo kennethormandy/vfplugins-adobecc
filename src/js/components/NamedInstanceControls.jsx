@@ -18,30 +18,35 @@ const NamedInstanceControls = props => {
   font.fvar.instances.forEach((instance, index) => {
     let keyStr = `instance_demo_${index}`;
     let instanceName = instance.name.en.split(" ").join("-");
-    let postScriptName = font.postScriptName.en;
-    if (instanceName && instanceName !== "Regular") {
-      postScriptName = `${postScriptName}_${instanceName}`;
+
+    if (font.name.postScriptName && font.name.postScriptName.en) {
+      let postScriptName = font.name.postScriptName.en;
+      if (instanceName && instanceName !== "Regular") {
+        postScriptName = `${postScriptName}_${instanceName}`;
+      }
+
+      let css = `
+        @font-face {
+          font-family: "${keyStr}";
+          src: local('${postScriptName}');
+        }`;
+
+      namedInstanceStyleBlocks.push(
+        <style key={`${keyStr}_style`}>{css}</style>
+      );
+
+      namedInstanceOptions.push(
+        <option
+          key={keyStr}
+          value={index}
+          style={{
+            fontFamily: keyStr
+          }}
+        >
+          {instanceName}
+        </option>
+      );
     }
-
-    let css = `
-      @font-face {
-        font-family: "${keyStr}";
-        src: local('${postScriptName}');
-      }`;
-
-    namedInstanceStyleBlocks.push(<style key={`${keyStr}_style`}>{css}</style>);
-
-    namedInstanceOptions.push(
-      <option
-        key={keyStr}
-        value={index}
-        style={{
-          fontFamily: keyStr
-        }}
-      >
-        {instanceName}
-      </option>
-    );
   });
 
   return (
