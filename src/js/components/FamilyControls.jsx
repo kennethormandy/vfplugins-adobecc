@@ -33,13 +33,13 @@ class FamilyControls extends Component {
       extensionPath: undefined,
       inCEPEnvironment: false,
       hasMatchedFonts: false,
-      activeFontIndex: 0,
+      activeFontKey: null,
       activeNamedInstanceIndex: 0,
       activeAxes: {}
     };
 
     this.ccFonts = [];
-    this.systemVariableFontsKeys = [];
+    this.systemVariableFontsIndex = [];
     this.systemVariableFonts = {};
 
     this.getSystemFonts = this.getSystemFonts.bind(this);
@@ -88,11 +88,13 @@ class FamilyControls extends Component {
 
       // console.log(matched);
       this.systemVariableFonts = matched;
-      this.systemVariableFontsKeys = Object.keys(this.systemVariableFonts);
+      this.systemVariableFontsIndex = Object.keys(this.systemVariableFonts);
 
-      let newActiveFont = this.getFontByIndex(state.activeFontIndex);
+      let firstKey = this.systemVariableFontsIndex[0];
+      let newActiveFont = this.systemVariableFonts[firstKey];
       this.setState({
         hasMatchedFonts: true,
+        activeFontKey: firstKey,
         activeAxes: this.getAxesDefaultValues(
           newActiveFont.fvar.axes,
           state.activeAxes
@@ -150,24 +152,14 @@ class FamilyControls extends Component {
     }
   }
 
-  getFontByIndex(activeFontIndex) {
-    if (this.ccFonts.length >= 1) {
-      let activeFontKey = this.systemVariableFontsKeys[activeFontIndex];
-      let activeFont = this.systemVariableFonts[activeFontKey];
-
-      return activeFont;
-    }
-
-    return null;
-  }
-
-    let newActiveFontIndex = parseInt(e.target.value, 10);
-    let newActiveFont = this.getFontByIndex(newActiveFontIndex);
   onChangeFamily(e) {
+    const newActiveFontKey = e.target.value;
+    let newActiveFont = this.systemVariableFonts[newActiveFontKey];
+    console.log("newActiveFont", newActiveFont);
 
     this.setState({
-      activeFontIndex: newActiveFontIndex,
-      activeNamedInstance: 0,
+      activeFontKey: newActiveFontKey,
+      activeNamedInstanceIndex: 0,
       activeAxes: this.getAxesDefaultValues(
         newActiveFont.fvar.axes,
         this.state.activeAxes
@@ -176,20 +168,28 @@ class FamilyControls extends Component {
   }
 
   onChangeNamedInstance(e) {
+    const state = this.state;
+    const activeFontKey = state.activeFontKey;
+    const activeFont = this.systemVariableFonts[activeFontKey];
+    const activeNamedInstance =
+      activeFont.fvar.instances[state.activeNamedInstanceIndex];
+
     this.setState(
       {
-        activeNamedInstance: e.target.value
+        activeNamedInstanceIndex: parseInt(e.target.value, 10)
       },
       () => {
-        let adobeName = activeFontKey;
-        let axes = activeNamedInstance.coordinates;
+        const adobeName = activeFontKey;
+        const axes = activeNamedInstance.coordinates;
         return this.setTextFont(adobeName, axes);
       }
     );
   }
 
-    let axisTag = e.target.name;
   onChangeAxisValue(e) {
+    const state = this.state;
+    const axisTag = e.target.name;
+    const activeFont = this.systemVariableFonts[state.activeFontKey];
     let value = parseFloat(e.target.value, 10);
     let newState = {
       // Preserve the existing activeAxes values,
@@ -199,20 +199,19 @@ class FamilyControls extends Component {
     newState.activeAxes[axisTag] = value;
 
     this.setState(newState, () => {
-      let adobeName = activeFontKey;
-      let axes = this.state.activeAxes;
+      let adobeName = state.activeFontKey;
+      let axes = state.activeAxes;
       return this.setTextFont(adobeName, axes);
     });
   }
 
   render() {
     const state = this.state;
+    const activeFontKey = state.activeFontKey;
 
     let activeFont = null;
     let activeNamedInstance = null;
-    let activeFontKey;
     if (this.ccFonts.length >= 1) {
-      activeFontKey = this.systemVariableFontsKeys[state.activeFontIndex];
       activeFont = this.systemVariableFonts[activeFontKey];
       if (activeFont) {
         activeNamedInstance =
@@ -225,20 +224,20 @@ class FamilyControls extends Component {
         <label className="label">
           <strong className="label-text">Variable Fonts</strong>
           <select
-            name="activeFontIndex"
-            selected={state.activeFontIndex}
-            onChange={this.handleOnChangeFamily}
+            name="activeFontKey"
+            selected={state.activeFontKey || "default"}
+            onChange={this.onChangeFamily}
           >
             {this.systemVariableFontsIndex.length === 0 ? (
               <option name="default" disabled selected={!state.activeFontKey}>
                 Loading…
               </option>
             ) : null}
-            {this.systemVariableFontsKeys.map((adobeName, index) => {
+            {this.systemVariableFontsIndex.map((adobeName, index) => {
               let font = this.systemVariableFonts[adobeName];
               let keyStr = `option_${index}`;
               return (
-                <option key={keyStr} value={index}>
+                <option key={keyStr} value={adobeName}>
                   {adobeName}
                 </option>
               );
