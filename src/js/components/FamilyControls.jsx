@@ -178,6 +178,7 @@ class FamilyControls extends Component {
     this.setState(
       {
         activeNamedInstanceIndex: newIndex,
+        activeAxes: activeNamedInstance.coordinates
       },
       () => {
         const adobeName = activeFontKey;
