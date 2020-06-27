@@ -41,7 +41,11 @@ class FamilyControls extends Component {
     this.ccFonts = [];
     this.systemVariableFontsKeys = [];
     this.systemVariableFonts = {};
+
     this.getSystemFonts = this.getSystemFonts.bind(this);
+    this.onChangeFamily = this.onChangeFamily.bind(this);
+    this.onChangeNamedInstance = this.onChangeNamedInstance.bind(this);
+    this.onChangeAxisValue = this.onChangeAxisValue.bind(this);
   }
 
   async componentDidMount() {
@@ -157,9 +161,9 @@ class FamilyControls extends Component {
     return null;
   }
 
-  handleOnChangeFamily(e) {
     let newActiveFontIndex = parseInt(e.target.value, 10);
     let newActiveFont = this.getFontByIndex(newActiveFontIndex);
+  onChangeFamily(e) {
 
     this.setState({
       activeFontIndex: newActiveFontIndex,
@@ -171,7 +175,7 @@ class FamilyControls extends Component {
     });
   }
 
-  handleOnChangeNamedInstance(e) {
+  onChangeNamedInstance(e) {
     this.setState(
       {
         activeNamedInstance: e.target.value
@@ -184,8 +188,8 @@ class FamilyControls extends Component {
     );
   }
 
-  handleOnChangeAxisValue(e) {
     let axisTag = e.target.name;
+  onChangeAxisValue(e) {
     let value = parseFloat(e.target.value, 10);
     let newState = {
       // Preserve the existing activeAxes values,
@@ -246,14 +250,14 @@ class FamilyControls extends Component {
           fontKey={activeFontKey}
           name="activeNamedInstanceIndex"
           selected={state.activeNamedInstanceIndex}
-          onChange={this.handleOnChangeNamedInstance}
+          onChange={this.onChangeNamedInstance}
         />
         {activeFont ? (
           <VariableFontControls
             axes={state.activeAxes}
             font={activeFont}
             fontKey={activeFontKey}
-            onChange={this.handleOnChangeAxisValue}
+            onChange={this.onChangeAxisValue}
           />
         ) : null}
         <h2>Debug</h2>
