@@ -3,3 +3,16 @@ body {
   background: #EEE;
   color: #111;
 }
+
+.label,
+.label-text {
+  display: block;
+}
+
+.label {
+  margin-bottom: 1rem;
+}
+
+.label-text {
+  margin-bottom: 0.25rem;
+}
