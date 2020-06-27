@@ -229,8 +229,8 @@ class FamilyControls extends Component {
             selected={state.activeFontIndex}
             onChange={this.handleOnChangeFamily}
           >
-            {this.systemVariableFontsKeys.length === 0 ? (
-              <option disabled selected hidden>
+            {this.systemVariableFontsIndex.length === 0 ? (
+              <option name="default" disabled selected={!state.activeFontKey}>
                 Loading…
               </option>
             ) : null}
