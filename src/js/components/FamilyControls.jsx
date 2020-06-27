@@ -14,6 +14,8 @@
 
 import React, { Component } from "react";
 import VariableFontControls from "./VariableFontControls";
+import NamedInstanceControls from "./NamedInstanceControls";
+import vfString from "cep-vfstring";
 
 // TODO This is set in three places, make it an environment variable?
 // - package.json
@@ -30,8 +32,10 @@ class FamilyControls extends Component {
       version: undefined,
       extensionPath: undefined,
       inCEPEnvironment: false,
-      isWithMatchedFonts: false,
-      activeFontIndex: 0
+      hasMatchedFonts: false,
+      activeFontIndex: 0,
+      activeNamedInstanceIndex: 0,
+      activeAxes: {}
     };
 
     this.ccFonts = [];
@@ -63,6 +67,7 @@ class FamilyControls extends Component {
   }
 
   async getSystemFonts() {
+    const state = this.state;
     const { inCEPEnvironment } = await import("cep-interface");
     let matched = {};
 
@@ -80,57 +85,174 @@ class FamilyControls extends Component {
       // console.log(matched);
       this.systemVariableFonts = matched;
       this.systemVariableFontsKeys = Object.keys(this.systemVariableFonts);
+
+      let newActiveFont = this.getFontByIndex(state.activeFontIndex);
       this.setState({
-        isWithMatchedFonts: true
+        hasMatchedFonts: true,
+        activeAxes: this.getAxesDefaultValues(
+          newActiveFont.fvar.axes,
+          state.activeAxes
+        )
       });
     }
   }
 
+  getAxesDefaultValues(axes, activeAxesState) {
+    let result = {};
+    if (!axes || !axes.length) {
+      return result;
+    }
+
+    // Clear the existing axes value state
+    if (activeAxesState) {
+      Object.keys(activeAxesState).forEach((axisTag, index) => {
+        result[axisTag] = undefined;
+      });
+    }
+
+    // Add new default values
+    axes.forEach((axis, index) => {
+      result[axis.tag] = axis.defaultValue || 0;
+    });
+
+    return result;
+  }
+
+  // Call setTextFont in ExtendScript, to actually update
+  // the font in the Adobe app.
+  async setTextFont(adobeName, axes) {
+    const { inCEPEnvironment, evalExtendscript } = await import(
+      "cep-interface"
+    );
+
+    if (!adobeName || !axes) {
+      return;
+    }
+
+    if (inCEPEnvironment()) {
+      let axesString = JSON.stringify(axes);
+
+      // TODO May need to move split and join into CEP library now,
+      // compare to previous versions of Illustrator
+      let adobeFontName = vfString.format(
+        adobeName.split(" ").join(""),
+        axes,
+        "_"
+      );
+
+      await evalExtendscript(
+        `$.global["${id}"].setTextFont("${adobeFontName}")`
+      );
+    }
+  }
+
+  getFontByIndex(activeFontIndex) {
+    if (this.ccFonts.length >= 1) {
+      let activeFontKey = this.systemVariableFontsKeys[activeFontIndex];
+      let activeFont = this.systemVariableFonts[activeFontKey];
+
+      return activeFont;
+    }
+
+    return null;
+  }
+
   render() {
-    let activeFont = false;
+    const state = this.state;
+
+    let activeFont = null;
+    let activeNamedInstance = null;
     let activeFontKey;
     if (this.ccFonts.length >= 1) {
-      activeFontKey = this.systemVariableFontsKeys[this.state.activeFontIndex];
+      activeFontKey = this.systemVariableFontsKeys[state.activeFontIndex];
       activeFont = this.systemVariableFonts[activeFontKey];
+      if (activeFont) {
+        activeNamedInstance =
+          activeFont.fvar.instances[state.activeNamedInstanceIndex];
+      }
     }
 
     return (
       <div className="FamilyControls">
-        {this.state.inCEPEnvironment === true &&
+        {state.inCEPEnvironment === true &&
         this.systemVariableFontsKeys.length === 0 ? (
           <div>Loading font data…</div>
         ) : null}
-        <select
-          selected={this.state.activeFontIndex}
+        <label className="label">
+          <strong className="label-text">Variable Fonts</strong>
+          <select
+            name="activeFontIndex"
+            selected={state.activeFontIndex}
+            onChange={e => {
+              let newActiveFontIndex = parseInt(e.target.value, 10);
+              let newActiveFont = this.getFontByIndex(newActiveFontIndex);
+
+              this.setState({
+                activeFontIndex: newActiveFontIndex,
+                activeNamedInstance: 0,
+                activeAxes: this.getAxesDefaultValues(
+                  newActiveFont.fvar.axes,
+                  this.state.activeAxes
+                )
+              });
+            }}
+          >
+            {this.systemVariableFontsKeys.map((adobeName, index) => {
+              let font = this.systemVariableFonts[adobeName];
+              let keyStr = `option_${index}`;
+              return (
+                <option key={keyStr} value={index}>
+                  {adobeName}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+        <NamedInstanceControls
+          font={activeFont}
+          fontKey={activeFontKey}
+          name="activeNamedInstanceIndex"
+          selected={state.activeNamedInstanceIndex}
           onChange={e => {
-            this.setState({
-              activeFontIndex: e.target.value
-            });
-          }}
-        >
-          {this.systemVariableFontsKeys.map((adobeName, index) => {
-            let font = this.systemVariableFonts[adobeName];
-            let keyStr = `option_${index}`;
-            return (
-              <option key={keyStr} value={index}>
-                {adobeName}
-              </option>
+            this.setState(
+              {
+                activeNamedInstanceIndex: e.target.value
+              },
+              () => {
+                let adobeName = activeFontKey;
+                let axes = activeNamedInstance.coordinates;
+                return this.setTextFont(adobeName, axes);
+              }
             );
-          })}
-        </select>
-        <div>
-          {activeFont && activeFont.fvar.axes ? (
-            <VariableFontControls fontKey={activeFontKey} font={activeFont} />
-          ) : null}
-        </div>
+          }}
+        />
+        {activeFont ? (
+          <VariableFontControls
+            axes={state.activeAxes}
+            font={activeFont}
+            fontKey={activeFontKey}
+            onChange={e => {
+              // TOOD e.target.name?
+              let axisTag = e.target.getAttribute("data-tag");
+              let value = parseFloat(e.target.value, 10);
+              let newState = {
+                // Preserve the existing activeAxes values,
+                // we only want to change one
+                activeAxes: Object.assign(state.activeAxes)
+              };
+              newState.activeAxes[axisTag] = value;
+
+              this.setState(newState, () => {
+                let adobeName = activeFontKey;
+                let axes = this.state.activeAxes;
+                return this.setTextFont(adobeName, axes);
+              });
+            }}
+          />
+        ) : null}
         <h2>Debug</h2>
-        <div>
-          <button onClick={this.getSystemFonts}>
-            Manually get system font data again
-          </button>
-        </div>
         <pre>
-          <code>{JSON.stringify(this.state, 0, 2)}</code>
+          <code>{JSON.stringify(state, 0, 2)}</code>
         </pre>
       </div>
     );
