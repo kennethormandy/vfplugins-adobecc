@@ -169,14 +169,15 @@ class FamilyControls extends Component {
 
   onChangeNamedInstance(e) {
     const state = this.state;
+    const newIndex = parseInt(e.target.value, 10);
+
     const activeFontKey = state.activeFontKey;
     const activeFont = this.systemVariableFonts[activeFontKey];
-    const activeNamedInstance =
-      activeFont.fvar.instances[state.activeNamedInstanceIndex];
+    const activeNamedInstance = activeFont.fvar.instances[newIndex];
 
     this.setState(
       {
-        activeNamedInstanceIndex: parseInt(e.target.value, 10)
+        activeNamedInstanceIndex: newIndex,
       },
       () => {
         const adobeName = activeFontKey;
