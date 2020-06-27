@@ -157,6 +157,50 @@ class FamilyControls extends Component {
     return null;
   }
 
+  handleOnChangeFamily(e) {
+    let newActiveFontIndex = parseInt(e.target.value, 10);
+    let newActiveFont = this.getFontByIndex(newActiveFontIndex);
+
+    this.setState({
+      activeFontIndex: newActiveFontIndex,
+      activeNamedInstance: 0,
+      activeAxes: this.getAxesDefaultValues(
+        newActiveFont.fvar.axes,
+        this.state.activeAxes
+      )
+    });
+  }
+
+  handleOnChangeNamedInstance(e) {
+    this.setState(
+      {
+        activeNamedInstance: e.target.value
+      },
+      () => {
+        let adobeName = activeFontKey;
+        let axes = activeNamedInstance.coordinates;
+        return this.setTextFont(adobeName, axes);
+      }
+    );
+  }
+
+  handleOnChangeAxisValue(e) {
+    let axisTag = e.target.name;
+    let value = parseFloat(e.target.value, 10);
+    let newState = {
+      // Preserve the existing activeAxes values,
+      // we only want to change one
+      activeAxes: Object.assign(state.activeAxes)
+    };
+    newState.activeAxes[axisTag] = value;
+
+    this.setState(newState, () => {
+      let adobeName = activeFontKey;
+      let axes = this.state.activeAxes;
+      return this.setTextFont(adobeName, axes);
+    });
+  }
+
   render() {
     const state = this.state;
 
@@ -173,30 +217,19 @@ class FamilyControls extends Component {
     }
 
     return (
-      <div className="FamilyControls">
-        {state.inCEPEnvironment === true &&
-        this.systemVariableFontsKeys.length === 0 ? (
-          <div>Loading font data…</div>
-        ) : null}
+      <div>
         <label className="label">
           <strong className="label-text">Variable Fonts</strong>
           <select
             name="activeFontIndex"
             selected={state.activeFontIndex}
-            onChange={e => {
-              let newActiveFontIndex = parseInt(e.target.value, 10);
-              let newActiveFont = this.getFontByIndex(newActiveFontIndex);
-
-              this.setState({
-                activeFontIndex: newActiveFontIndex,
-                activeNamedInstance: 0,
-                activeAxes: this.getAxesDefaultValues(
-                  newActiveFont.fvar.axes,
-                  this.state.activeAxes
-                )
-              });
-            }}
+            onChange={this.handleOnChangeFamily}
           >
+            {this.systemVariableFontsKeys.length === 0 ? (
+              <option disabled selected hidden>
+                Loading…
+              </option>
+            ) : null}
             {this.systemVariableFontsKeys.map((adobeName, index) => {
               let font = this.systemVariableFonts[adobeName];
               let keyStr = `option_${index}`;
@@ -213,41 +246,14 @@ class FamilyControls extends Component {
           fontKey={activeFontKey}
           name="activeNamedInstanceIndex"
           selected={state.activeNamedInstanceIndex}
-          onChange={e => {
-            this.setState(
-              {
-                activeNamedInstanceIndex: e.target.value
-              },
-              () => {
-                let adobeName = activeFontKey;
-                let axes = activeNamedInstance.coordinates;
-                return this.setTextFont(adobeName, axes);
-              }
-            );
-          }}
+          onChange={this.handleOnChangeNamedInstance}
         />
         {activeFont ? (
           <VariableFontControls
             axes={state.activeAxes}
             font={activeFont}
             fontKey={activeFontKey}
-            onChange={e => {
-              // TOOD e.target.name?
-              let axisTag = e.target.getAttribute("data-tag");
-              let value = parseFloat(e.target.value, 10);
-              let newState = {
-                // Preserve the existing activeAxes values,
-                // we only want to change one
-                activeAxes: Object.assign(state.activeAxes)
-              };
-              newState.activeAxes[axisTag] = value;
-
-              this.setState(newState, () => {
-                let adobeName = activeFontKey;
-                let axes = this.state.activeAxes;
-                return this.setTextFont(adobeName, axes);
-              });
-            }}
+            onChange={this.handleOnChangeAxisValue}
           />
         ) : null}
         <h2>Debug</h2>
