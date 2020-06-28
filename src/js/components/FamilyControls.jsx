@@ -80,26 +80,32 @@ class FamilyControls extends Component {
 
       let res = await getVariableFontData();
 
-      this.ccFonts.forEach(font => {
-        if (res[font.family] && !matched[font.family]) {
-          matched[font.family] = res[font.family];
-        }
-      });
+      if (this.ccFonts && this.ccFonts.length >= 1) {
+        this.ccFonts.forEach(font => {
+          if (
+            font &&
+            font.family &&
+            res[font.family] &&
+            !matched[font.family]
+          ) {
+            matched[font.family] = res[font.family];
+          }
+        });
 
-      // console.log(matched);
-      this.systemVariableFonts = matched;
-      this.systemVariableFontsIndex = Object.keys(this.systemVariableFonts);
+        this.systemVariableFonts = matched;
+        this.systemVariableFontsIndex = Object.keys(this.systemVariableFonts);
 
-      let firstKey = this.systemVariableFontsIndex[0];
-      let newActiveFont = this.systemVariableFonts[firstKey];
-      this.setState({
-        hasMatchedFonts: true,
-        activeFontKey: firstKey,
-        activeAxes: this.getAxesDefaultValues(
-          newActiveFont.fvar.axes,
-          state.activeAxes
-        )
-      });
+        let firstKey = this.systemVariableFontsIndex[0];
+        let newActiveFont = this.systemVariableFonts[firstKey];
+        this.setState({
+          hasMatchedFonts: true,
+          activeFontKey: firstKey,
+          activeAxes: this.getAxesDefaultValues(
+            newActiveFont.fvar.axes,
+            state.activeAxes
+          )
+        });
+      }
     }
   }
 

@@ -27,20 +27,67 @@ function setTextFont(adobeFontName) {
   }
 }
 
-function getInfo() {
+// InDesign
+function getFontsInDesign() {
+  let fonts = [];
+
+  // InDesign gives us all Named Instances individually, not just all
+  // the parent font families, so we want to skip over all the following
+  // styles where the family is the same.
+  let previousFontFamily = null;
+
+  const ccFonts = app.fonts.everyItem().getElements();
+
+  // InDesign is very slow (~1s per font) with forEach, but fast
+  // with map, so we are using map and returning null for the objects
+  // we want to skip over. This has been the fastest approach I’ve found.
+  return ccFonts.map(function(font) {
+    let isVariable = false;
+
+    if (previousFontFamily !== font.fontFamily) {
+      try {
+        isVariable = typeof font.numDesignAxes !== "undefined";
+      } catch (err) {
+        // Isn’t Variable
+        // alert(err)
+        return null;
+      }
+
+      let obj = {
+        adobeName: font.name,
+        family: font.fontFamily,
+        typename: "Font",
+        numDesignAxes: font.numDesignAxes,
+        designAxesName: font.designAxesName, // Ex. ['Weight', 'Width', 'Slant']
+        designAxesRange: font.designAxesRange // Ex. [100, 900, 50, 115, 0, 12]
+
+        // style and designAxesValues aren’t useful to
+        // us, we’re collecting data about the parent family
+        // style: font.fontStyleName // Ex. Light Narrow Italic
+        // designAxesValues // Ex. [194.29, 100, 0]
+
+        // fontType: font.fontType, // Ex. OPENTYPE_CFF
+      };
+
+      previousFontFamily = font.fontFamily;
+      return obj;
+    }
+
+    return null;
+  });
+
+  return fonts;
+}
+
+function getFontsIllustrator() {
   let fonts = [];
 
   app.textFonts.forEach(function(textFont, index) {
     // Object.keys(textFont)
-    var adobeName = textFont.toString();
+    let adobeName = textFont.toString();
+    let isVariable = textFont.axisVector && textFont.axisVector.length >= 1;
 
-    var hasAxisVector = textFont.axisVector && textFont.axisVector.length >= 1;
-
-    // This seems pretty reliable for whether or not
-    // a  font in Adobe Illustrator is variable
-    var isProbablyVariable = adobeName.indexOf("-") === -1;
-
-    if (hasAxisVector) {
+    if (isVariable) {
       let obj = {
         adobeName: adobeName,
         family: textFont.family,
@@ -59,7 +106,7 @@ function getInfo() {
         // See above comment
       }
 
-      if (hasAxisVector) {
+      if (isVariable) {
         obj["axisVector"] = textFont.axisVector;
       }
 
@@ -67,12 +114,23 @@ function getInfo() {
     }
   });
 
+  return fonts;
+}
+
+function getFonts() {
+  if (typeof app.textFonts !== "undefined") {
+    return getFontsIllustrator();
+  } else if (typeof app.fonts !== "undefined") {
+    return getFontsInDesign();
+  }
+}
+
+function getInfo() {
   return JSON.stringify({
     id,
     name: app.name,
     version: app.version,
-    numFonts: app.textFonts.length,
-    fonts: fonts
+    fonts: getFonts() || []
   });
 }
 
