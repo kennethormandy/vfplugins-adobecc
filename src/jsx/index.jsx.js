@@ -30,20 +30,20 @@ function setTextFontInDesign(selectionParent, adobeName, fallback) {
     // You have to do this, even if you set the appliedFont using a string
     let font = app.fonts.item(adobeName);
     let getFont = font.getElements();
+    var fontType = font.fontType.toString();
 
     // Wrong format
-    // For OPENTYPE_TT (check CFF as well)
-    // Already fixed in partially merged branch:
+    // For OPENTYPE_TT and OPENTYPE_CFF
+    // Already fixed:
     // `Weight-801.000` not `801.000wght`
     // Not fixed: default values are replaced with Named Instances
     // `Narrow Black Width-501.000` not `Weight-800.000 Width-501.000`
-
     if (
-      // typeof fallback !== "undefined" &&
-      typeof font.format !== "undefined" &&
-      font.format === "OPENTYPE_TT"
+      typeof fallback !== "undefined" &&
+      typeof fontType !== "undefined" &&
+      (fontType === "OPENTYPE_TT" || fontType === "OPENTYPE_CFF")
     ) {
-      font = app.fonts.itemByName(fallback);
+      font = app.fonts.item(fallback);
       getFont = font.getElements();
     }
 

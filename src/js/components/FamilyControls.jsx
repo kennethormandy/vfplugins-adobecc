@@ -125,7 +125,7 @@ class FamilyControls extends Component {
 
   // TODO Consider handling all this once when the family changes, rather
   //      than each time the sliders change.
-  handleInDesignQuirks(adobeFontName, activeFont) {
+  handleInDesignQuirks(adobeFontName, axes, { activeFont, allAxesLabels }) {
     const tab = String.fromCharCode(9);
     const adobeFamilyName = adobeFontName.split(tab)[0];
     if (!activeFont || !activeFont.fvar) {
@@ -190,12 +190,33 @@ class FamilyControls extends Component {
 
     adobeFontName = adobeFontName.join("_").replace(`${tab}_`, tab);
 
-    return adobeFontName;
+    // This is kind of redundant since we also loop through axes above after
+    // getting them out of the string / activeFont.fvar.axes
+    // Maybe we should be using axes there instead?
+    let fallbackAxesInDesign = [];
+
+    Object.keys(axes).forEach(axisTag => {
+      let value = axes[axisTag];
+
+      // We want 0 values here still
+      if (axisTag && typeof value !== "undefined") {
+        let valueInDesign = parseFloat(value, 10).toFixed(3);
+        axes[axisTag] = valueInDesign;
+        fallbackAxesInDesign.push(`${allAxesLabels[axisTag]}-${valueInDesign}`);
+      }
+    });
+
+    let fallback = `${adobeFamilyName}${tab}${fallbackAxesInDesign.join(" ")}`;
+
+    // TODO Consider improving how these are returned, and moving this
+    //      entire function to a utility file, so that it’s easier to copy
+    //      or use outside of React.
+    return [adobeFontName, fallback];
   }
 
   // Call setTextFont in ExtendScript, to actually update
   // the font in the Adobe app.
-  async setTextFont(adobeName, axes, activeFont) {
+  async setTextFont(adobeName, axes, appSpecificContext) {
     const { inCEPEnvironment, evalExtendscript } = await import(
       "cep-interface"
     );
@@ -205,17 +226,24 @@ class FamilyControls extends Component {
     }
 
     let adobeFontName = vfString.format(adobeName, axes);
+    let fallback = "";
 
     if (
       typeof __adobe_cep__ !== "undefined" &&
       JSON.parse(__adobe_cep__.getHostEnvironment()).appId === "IDSN"
     ) {
-      adobeFontName = this.handleInDesignQuirks(adobeFontName, activeFont);
+      let resultInDesign = this.handleInDesignQuirks(
+        adobeFontName,
+        axes,
+        appSpecificContext
+      );
+      adobeFontName = resultInDesign[0];
+      fallback = resultInDesign[1];
     }
 
     if (inCEPEnvironment()) {
       await evalExtendscript(
-        `$.global["${id}"].setTextFont("${adobeFontName}")`
+        `$.global["${id}"].setTextFont("${adobeFontName}", "${fallback}")`
       );
     }
   }
@@ -234,6 +262,24 @@ class FamilyControls extends Component {
     });
   }
 
+  // Converts:
+  // [ { tag: "wght", name: { en: "Weight" } } ]
+  // Into:
+  // { wght: "Weight" }
+  getAxesLabelsObject(axes) {
+    let allAxesLabels = {};
+    if (axes && axes.length >= 1) {
+      axes.forEach(axis => {
+        if (axis && axis.name && axis.tag) {
+          let name = typeof axis.name === "string" ? axis.name : axis.name.en;
+          allAxesLabels[axis.tag] = axis.name.en;
+        }
+      });
+    }
+
+    return allAxesLabels;
+  }
+
   onChangeNamedInstance(e) {
     const state = this.state;
     const newIndex = parseInt(e.target.value, 10);
@@ -241,6 +287,7 @@ class FamilyControls extends Component {
     const activeFontKey = state.activeFontKey;
     const activeFont = this.systemVariableFonts[activeFontKey];
     const activeNamedInstance = activeFont.fvar.instances[newIndex];
+    const allAxesLabels = this.getAxesLabelsObject(activeFont.fvar.axes);
 
     this.setState(
       {
@@ -250,7 +297,7 @@ class FamilyControls extends Component {
       () => {
         const adobeName = activeFontKey;
         const axes = activeNamedInstance.coordinates;
-        return this.setTextFont(adobeName, axes, activeFont);
+        return this.setTextFont(adobeName, axes, { activeFont, allAxesLabels });
       }
     );
   }
@@ -259,6 +306,8 @@ class FamilyControls extends Component {
     const state = this.state;
     const axisTag = e.target.name;
     const activeFont = this.systemVariableFonts[state.activeFontKey];
+    const allAxesLabels = this.getAxesLabelsObject(activeFont.fvar.axes);
+
     let value = parseFloat(e.target.value, 10);
     let newState = {
       // Preserve the existing activeAxes values,
@@ -270,7 +319,7 @@ class FamilyControls extends Component {
     this.setState(newState, () => {
       let adobeName = state.activeFontKey;
       let axes = state.activeAxes;
-      return this.setTextFont(adobeName, axes, activeFont);
+      return this.setTextFont(adobeName, axes, { activeFont, allAxesLabels });
     });
   }
 
