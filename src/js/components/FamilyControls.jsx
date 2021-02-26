@@ -144,13 +144,7 @@ class FamilyControls extends Component {
     if (inCEPEnvironment()) {
       let axesString = JSON.stringify(axes);
 
-      // TODO May need to move split and join into CEP library now,
-      // compare to previous versions of Illustrator
-      let adobeFontName = vfString.format(
-        adobeName.split(" ").join(""),
-        axes,
-        "_"
-      );
+      let adobeFontName = vfString.format(adobeName, axes);
 
       await evalExtendscript(
         `$.global["${id}"].setTextFont("${adobeFontName}")`
