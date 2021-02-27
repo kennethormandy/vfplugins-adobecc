@@ -227,11 +227,11 @@ class FamilyControls extends Component {
           <strong className="label-text">Variable Fonts</strong>
           <select
             name="activeFontKey"
-            selected={state.activeFontKey || "default"}
+            value={state.activeFontKey || "default"}
             onChange={this.onChangeFamily}
           >
             {this.systemVariableFontsIndex.length === 0 ? (
-              <option name="default" disabled selected={!state.activeFontKey}>
+              <option name="default" value="default" disabled>
                 Loading…
               </option>
             ) : null}
@@ -250,7 +250,7 @@ class FamilyControls extends Component {
           font={activeFont}
           fontKey={activeFontKey}
           name="activeNamedInstanceIndex"
-          selected={state.activeNamedInstanceIndex}
+          value={state.activeNamedInstanceIndex}
           onChange={this.onChangeNamedInstance}
         />
         {activeFont ? (

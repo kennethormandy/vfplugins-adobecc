@@ -52,14 +52,8 @@ const NamedInstanceControls = props => {
   return (
     <div>
       <label className="label">
-        <strong className="label-text" onChange={e => {}}>
-          Named Instances
-        </strong>
-        <select
-          name={props.name}
-          selected={props.selected}
-          onChange={props.onChange}
-        >
+        <strong className="label-text">Named Instances</strong>
+        <select name={props.name} value={props.value} onChange={props.onChange}>
           {namedInstanceOptions}
         </select>
         {namedInstanceStyleBlocks}
