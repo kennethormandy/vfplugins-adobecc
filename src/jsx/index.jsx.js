@@ -38,7 +38,11 @@ function setTextFontInDesign(selectionParent, adobeName, fallback) {
     // Not fixed: default values are replaced with Named Instances
     // `Narrow Black Width-501.000` not `Weight-800.000 Width-501.000`
 
-    if (typeof font.format !== "undefined" && font.format === "OPENTYPE_TT") {
+    if (
+      typeof fallback !== "undefined" &&
+      typeof font.format !== "undefined" &&
+      font.format === "OPENTYPE_TT"
+    ) {
       font = app.fonts.itemByName(fallback);
       getFont = font.getElements();
     }
