@@ -123,9 +123,76 @@ class FamilyControls extends Component {
     return result;
   }
 
+  // TODO Consider handling all this once when the family changes, rather
+  //      than each time the sliders change.
+  handleInDesignQuirks(adobeFontName, activeFont) {
+    const tab = String.fromCharCode(9);
+    const adobeFamilyName = adobeFontName.split(tab)[0];
+    if (!activeFont || !activeFont.fvar) {
+      console.warn("Missing active Variable Font");
+      return adobeFontName;
+    }
+
+    let tagsToReplaceWithNames = {};
+    activeFont.fvar.instances.forEach(function(namedInstance, i) {
+      if (namedInstance.coordinates) {
+        let namedKey = vfString.format(
+          adobeFamilyName,
+          namedInstance.coordinates
+        );
+        if (namedInstance.name && namedInstance.name.en) {
+          let newAdobeFontName = `${adobeFamilyName}${tab}${namedInstance.name.en}`;
+          tagsToReplaceWithNames[namedKey] = newAdobeFontName;
+        }
+      }
+    });
+
+    // The combination of tags matches exactly with a Named Instance. In ILST,
+    // this is handled by the application, but in IDSN, we have to manually
+    // swap the vfString.format result for the Named Instance
+    if (typeof tagsToReplaceWithNames[adobeFontName] !== "undefined") {
+      return tagsToReplaceWithNames[adobeFontName];
+    }
+
+    // Get the min, max, and default values, and remove them from the axes
+    // data that is used to create the Variable Font string. InDesign omits
+    // these values, the same way that Illustrator omits zero values—except
+    // we need the parsed VF to determine the former, while the latter is taken
+    // care of within the vfString.format library function.
+    let tagsToRemove = [];
+    activeFont.fvar.axes.forEach((axis, i) => {
+      ["defaultValue", "minValue", "maxValue"].forEach((valueName, i) => {
+        if (typeof axis[valueName] !== "undefined" && axis[valueName] >= 0) {
+          let obj = {};
+          obj[axis.tag] = axis[valueName];
+          let newString = vfString.format("UNUSED", obj);
+          if (newString && newString.includes(tab)) {
+            newString = newString.split(tab)[1];
+            if (tagsToRemove.indexOf(newString) === -1) {
+              tagsToRemove.push(newString);
+            }
+          }
+        }
+      });
+    });
+
+    adobeFontName = adobeFontName.split("_");
+
+    tagsToRemove.forEach(function(item, index) {
+      var testStringIndex = adobeFontName.indexOf(item);
+      if (testStringIndex !== -1) {
+        adobeFontName.splice(testStringIndex, 1);
+      }
+    });
+
+    adobeFontName = adobeFontName.join("_");
+
+    return adobeFontName;
+  }
+
   // Call setTextFont in ExtendScript, to actually update
   // the font in the Adobe app.
-  async setTextFont(adobeName, axes) {
+  async setTextFont(adobeName, axes, activeFont) {
     const { inCEPEnvironment, evalExtendscript } = await import(
       "cep-interface"
     );
@@ -134,8 +201,16 @@ class FamilyControls extends Component {
       return;
     }
 
+    let adobeFontName = vfString.format(adobeName, axes);
+
+    if (
+      typeof __adobe_cep__ !== "undefined" &&
+      JSON.parse(__adobe_cep__.getHostEnvironment()).appId === "IDSN"
+    ) {
+      adobeFontName = this.handleInDesignQuirks(adobeFontName, activeFont);
+    }
+
     if (inCEPEnvironment()) {
-      let adobeFontName = vfString.format(adobeName, axes);
       await evalExtendscript(
         `$.global["${id}"].setTextFont("${adobeFontName}")`
       );
@@ -172,7 +247,7 @@ class FamilyControls extends Component {
       () => {
         const adobeName = activeFontKey;
         const axes = activeNamedInstance.coordinates;
-        return this.setTextFont(adobeName, axes);
+        return this.setTextFont(adobeName, axes, activeFont);
       }
     );
   }
@@ -192,7 +267,7 @@ class FamilyControls extends Component {
     this.setState(newState, () => {
       let adobeName = state.activeFontKey;
       let axes = state.activeAxes;
-      return this.setTextFont(adobeName, axes);
+      return this.setTextFont(adobeName, axes, activeFont);
     });
   }
 

@@ -26,32 +26,40 @@ function setTextFontIllustrator(selectionParent, adobeName) {
 }
 
 function setTextFontInDesign(selectionParent, adobeName, fallback) {
-  let idsnName = adobeName
-    .toString()
-    .split("_")
-    .join(" ");
-
   try {
     // You have to do this, even if you set the appliedFont using a string
-    let font = app.fonts.itemByName(idsnName).getElements();
-    if (font.fontType.toString() === "TRUETYPE") {
-      selectionParent.parentStory.appliedFont = idsnName;
-    } else {
-      selectionParent.parentStory.appliedFont = fallback;
+    let font = app.fonts.itemByName(adobeName);
+    let getFont = font.getElements();
+
+    // Wrong format
+    // For OPENTYPE_TT (check CFF as well)
+    // Already fixed in partially merged branch:
+    // `Weight-801.000` not `801.000wght`
+    // Not fixed: default values are replaced with Named Instances
+    // `Narrow Black Width-501.000` not `Weight-800.000 Width-501.000`
+
+    if (typeof font.format !== "undefined" && font.format === "OPENTYPE_TT") {
+      font = app.fonts.itemByName(fallback);
+      getFont = font.getElements();
     }
+
+    // Handle ex. `400wght` needing to be `Regular` to match named instance
+    // Still need to handle this for min and max values
+    selectionParent.parentStory.appliedFont =
+      font.fontFamily + String.fromCharCode(9) + font.fontStyleName;
   } catch (err) {
     // Font hasn’t been used in document yet
     // TODO Probably won’t work with non families without a Regular
     // style, but this is decent for beta support. For full support,
     // might pass along the instance we have during the initial check
-    let tempName = idsnName.split("	")[0] + "	Regular";
+    let tempName = adobeName.split("	")[0] + "	Regular";
 
     // itemByName returns an array
     let tempFont = app.fonts.itemByName(tempName).getElements()[0];
 
     selectionParent.parentStory.appliedFont = tempName;
     if (tempFont.fontType.toString() === "TRUETYPE") {
-      selectionParent.parentStory.appliedFont = idsnName;
+      selectionParent.parentStory.appliedFont = adobeName;
     } else {
       selectionParent.parentStory.appliedFont = fallback;
     }
