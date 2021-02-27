@@ -150,7 +150,10 @@ class FamilyControls extends Component {
     // The combination of tags matches exactly with a Named Instance. In ILST,
     // this is handled by the application, but in IDSN, we have to manually
     // swap the vfString.format result for the Named Instance
-    if (typeof tagsToReplaceWithNames[adobeFontName] !== "undefined") {
+    if (
+      typeof tagsToReplaceWithNames[adobeFontName] !== "undefined" &&
+      tagsToReplaceWithNames.hasOwnProperty(adobeFontName)
+    ) {
       return tagsToReplaceWithNames[adobeFontName];
     }
 
