@@ -176,7 +176,7 @@ class FamilyControls extends Component {
       });
     });
 
-    adobeFontName = adobeFontName.split("_");
+    adobeFontName = adobeFontName.replace(tab, `${tab}_`).split("_");
 
     tagsToRemove.forEach(function(item, index) {
       var testStringIndex = adobeFontName.indexOf(item);
@@ -185,7 +185,7 @@ class FamilyControls extends Component {
       }
     });
 
-    adobeFontName = adobeFontName.join("_");
+    adobeFontName = adobeFontName.join("_").replace(`${tab}_`, tab);
 
     return adobeFontName;
   }
