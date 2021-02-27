@@ -260,7 +260,7 @@ class FamilyControls extends Component {
     let newState = {
       // Preserve the existing activeAxes values,
       // we only want to change one
-      activeAxes: Object.assign(state.activeAxes)
+      activeAxes: Object.assign({}, state.activeAxes)
     };
     newState.activeAxes[axisTag] = value;
 
