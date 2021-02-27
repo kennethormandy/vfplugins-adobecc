@@ -115,13 +115,6 @@ class FamilyControls extends Component {
       return result;
     }
 
-    // Clear the existing axes value state
-    if (activeAxesState) {
-      Object.keys(activeAxesState).forEach((axisTag, index) => {
-        result[axisTag] = undefined;
-      });
-    }
-
     // Add new default values
     axes.forEach((axis, index) => {
       result[axis.tag] = axis.defaultValue || 0;
