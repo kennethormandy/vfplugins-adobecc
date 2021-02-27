@@ -135,10 +135,7 @@ class FamilyControls extends Component {
     }
 
     if (inCEPEnvironment()) {
-      let axesString = JSON.stringify(axes);
-
       let adobeFontName = vfString.format(adobeName, axes);
-
       await evalExtendscript(
         `$.global["${id}"].setTextFont("${adobeFontName}")`
       );
@@ -148,7 +145,6 @@ class FamilyControls extends Component {
   onChangeFamily(e) {
     const newActiveFontKey = e.target.value;
     let newActiveFont = this.systemVariableFonts[newActiveFontKey];
-    console.log("newActiveFont", newActiveFont);
 
     this.setState({
       activeFontKey: newActiveFontKey,
