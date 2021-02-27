@@ -40,6 +40,13 @@ const VariableFontControls = props => {
 
         let labelValue = ` (${value.toString()})`;
 
+        // TODO Typically it will work for the step to be 1,
+        // but InDesign always makes it 3 decimal places,
+        // and some fonts like Skia need it to be less than 1.
+        // This seems to work for everything as a default, but would
+        // be better to dynamically calculate an appropraite step.
+        let step = 0.01;
+
         return (
           <div key={keyStr} style={{ marginBottom: "1rem" }}>
             <label style={{ display: "block" }}>
@@ -54,6 +61,7 @@ const VariableFontControls = props => {
                 max={axis.maxValue}
                 data-tag={axis.tag}
                 name={axis.tag}
+                step={step}
                 onChange={props.onChange}
               />
             </label>
