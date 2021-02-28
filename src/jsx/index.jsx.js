@@ -28,7 +28,7 @@ function setTextFontIllustrator(selectionParent, adobeName) {
 function setTextFontInDesign(selectionParent, adobeName, fallback) {
   try {
     // You have to do this, even if you set the appliedFont using a string
-    let font = app.fonts.itemByName(adobeName);
+    let font = app.fonts.item(adobeName);
     let getFont = font.getElements();
 
     // Wrong format
@@ -39,7 +39,7 @@ function setTextFontInDesign(selectionParent, adobeName, fallback) {
     // `Narrow Black Width-501.000` not `Weight-800.000 Width-501.000`
 
     if (
-      typeof fallback !== "undefined" &&
+      // typeof fallback !== "undefined" &&
       typeof font.format !== "undefined" &&
       font.format === "OPENTYPE_TT"
     ) {
@@ -52,20 +52,25 @@ function setTextFontInDesign(selectionParent, adobeName, fallback) {
     selectionParent.parentStory.appliedFont =
       font.fontFamily + String.fromCharCode(9) + font.fontStyleName;
   } catch (err) {
-    // Font hasn’t been used in document yet
-    // TODO Probably won’t work with non families without a Regular
-    // style, but this is decent for beta support. For full support,
-    // might pass along the instance we have during the initial check
-    let tempName = adobeName.split("	")[0] + "	Regular";
+    if (
+      err &&
+      err.message ===
+        "Error: The requested scripting property is unavailable for the font."
+    ) {
+      // Font hasn’t been used in document yet
+      let tempName = adobeName.split("	")[0];
 
-    // itemByName returns an array
-    let tempFont = app.fonts.itemByName(tempName).getElements()[0];
-
-    selectionParent.parentStory.appliedFont = tempName;
-    if (tempFont.fontType.toString() === "TRUETYPE") {
-      selectionParent.parentStory.appliedFont = adobeName;
-    } else {
-      selectionParent.parentStory.appliedFont = fallback;
+      // itemByName returns an array
+      let tempFont = app.fonts.itemByName(tempName).getElements()[0];
+      if (tempFont.name) {
+        setTextFontInDesign(selectionParent, tempFont.name, fallback);
+      }
+      //  else {
+      //   tempFont = app.fonts.itemByName(tempName + String.fromCharCode(9) + "Regular").getElements()[0];
+      //   if (tempFont.name) {
+      //     setTextFontInDesign(selectionParent, tempFont.name, fallback);
+      //   }
+      // }
     }
   }
 }
