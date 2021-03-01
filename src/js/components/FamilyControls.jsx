@@ -242,8 +242,9 @@ class FamilyControls extends Component {
     }
 
     if (inCEPEnvironment()) {
+      let fallbackArg = fallback ? `, "${fallback}"` : "";
       await evalExtendscript(
-        `$.global["${id}"].setTextFont("${adobeFontName}", "${fallback}")`
+        `$.global["${id}"].setTextFont("${adobeFontName}"${fallbackArg})`
       );
     }
   }

@@ -40,6 +40,7 @@ function setTextFontInDesign(selectionParent, adobeName, fallback) {
     // `Narrow Black Width-501.000` not `Weight-800.000 Width-501.000`
     if (
       typeof fallback !== "undefined" &&
+      fallback !== "" &&
       typeof fontType !== "undefined" &&
       (fontType === "OPENTYPE_TT" || fontType === "OPENTYPE_CFF")
     ) {
