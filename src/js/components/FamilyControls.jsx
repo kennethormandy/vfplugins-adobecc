@@ -309,7 +309,22 @@ class FamilyControls extends Component {
     const activeFont = this.systemVariableFonts[state.activeFontKey];
     const allAxesLabels = this.getAxesLabelsObject(activeFont.fvar.axes);
 
-    let value = parseFloat(e.target.value, 10);
+    console.log(e.target.value);
+    if (!e.target || (!e.target.value && !e.target.valueAsNumber)) {
+      return;
+    }
+
+    let value = e.target.value;
+    if (typeof e.target.valueAsNumber) {
+      value = e.target.valueAsNumber;
+    } else {
+      value = parseFloat(e.target.value, 10);
+    }
+
+    if (typeof value !== "number" || Number.isNaN(value)) {
+      return;
+    }
+
     let newState = {
       // Preserve the existing activeAxes values,
       // we only want to change one

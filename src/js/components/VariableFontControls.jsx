@@ -45,7 +45,16 @@ const VariableFontControls = props => {
         // and some fonts like Skia need it to be less than 1.
         // This seems to work for everything as a default, but would
         // be better to dynamically calculate an appropraite step.
-        let step = 0.01;
+        let step = 1;
+
+        let sharedProps = {
+          value: value,
+          min: axis.minValue,
+          max: axis.maxValue,
+          "data-tag": axis.tag,
+          step: step,
+          onChange: props.onChange
+        };
 
         return (
           <div key={keyStr} style={{ marginBottom: "1rem" }}>
@@ -54,16 +63,8 @@ const VariableFontControls = props => {
                 {label}
                 {labelValue}
               </div>
-              <input
-                type="range"
-                value={value}
-                min={axis.minValue}
-                max={axis.maxValue}
-                data-tag={axis.tag}
-                name={axis.tag}
-                step={step}
-                onChange={props.onChange}
-              />
+              <input type="range" name={axis.tag} {...sharedProps} />
+              <input type="number" name={axis.tag} {...sharedProps} />
             </label>
           </div>
         );
