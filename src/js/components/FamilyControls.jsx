@@ -134,6 +134,9 @@ class FamilyControls extends Component {
     }
 
     let tagsToReplaceWithNames = {};
+    let partialTagsToReplaceWithNames = {};
+    let lastInstance =
+      activeFont.fvar.instances[activeFont.fvar.instances.length - 1];
     activeFont.fvar.instances.forEach(function(namedInstance, i) {
       if (namedInstance.coordinates) {
         let namedKey = vfString.format(
@@ -143,6 +146,30 @@ class FamilyControls extends Component {
         if (namedInstance.name && namedInstance.name.en) {
           let newAdobeFontName = `${adobeFamilyName}${tab}${namedInstance.name.en}`;
           tagsToReplaceWithNames[namedKey] = newAdobeFontName;
+          let remainder = namedKey.toString().split(String.fromCharCode(9))[1];
+          remainder = remainder.split("_");
+          remainder.forEach(function(str, j) {
+            if (!partialTagsToReplaceWithNames.hasOwnProperty(str)) {
+              let strIndex = str.length - 4;
+              let strTag = str.slice(strIndex);
+              let strValue = str.slice(0, strIndex);
+              if (strValue) {
+                strValue = parseFloat(strValue, 10);
+              }
+
+              let coordMaxValue = lastInstance.coordinates[strTag];
+
+              // 3. If it’s larger than the half way point on the axis scale, use
+              //    the Named Instance name from the max value. Otherwise, use
+              //    the Named Instance name from the min value. For example:
+              if (strValue >= coordMaxValue / 2) {
+                partialTagsToReplaceWithNames[str] = lastInstance.name.en;
+              } else {
+                partialTagsToReplaceWithNames[str] =
+                  activeFont.fvar.instances[0].name.en;
+              }
+            }
+          });
         }
       }
     });
@@ -157,6 +184,7 @@ class FamilyControls extends Component {
       return tagsToReplaceWithNames[adobeFontName];
     }
 
+    // TODO This isn’t being used?
     // Get the min, max, and default values, and remove them from the axes
     // data that is used to create the Variable Font string. InDesign omits
     // these values, the same way that Illustrator omits zero values—except
@@ -202,7 +230,21 @@ class FamilyControls extends Component {
       if (axisTag && typeof value !== "undefined") {
         let valueInDesign = parseFloat(value, 10).toFixed(3);
         axes[axisTag] = valueInDesign;
-        fallbackAxesInDesign.push(`${allAxesLabels[axisTag]}-${valueInDesign}`);
+        let typicalFormat = `${valueInDesign}${axisTag}`;
+        if (
+          typeof partialTagsToReplaceWithNames[typicalFormat] !== "undefined" &&
+          partialTagsToReplaceWithNames[typicalFormat]
+        ) {
+          // Named Instance Name as part of string, ex.
+          // “ExtraLight” instead of “Weight-0.000”
+          fallbackAxesInDesign.push(
+            partialTagsToReplaceWithNames[typicalFormat]
+          );
+        } else {
+          fallbackAxesInDesign.push(
+            `${allAxesLabels[axisTag]}-${valueInDesign}`
+          );
+        }
       }
     });
 
