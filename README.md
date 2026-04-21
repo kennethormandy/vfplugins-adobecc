@@ -1,4 +1,16 @@
-# Variable Font Plugins – Adobe Creative Cloud app extension starter
+# Variable Font Plugins<br/>Adobe Creative Cloud app extension starter
+
+This starter made it possible to create Adobe Illustrator and InDesign extensions that interacted with Variable Fonts.
+
+![A screen recorded demo of manipulating the Encode Sans Variable Font using an Adobe Illustrator extension, built using this starter.](./demo-1.gif)
+
+These extensions could provide:
+
+- **Alternative UIs for Variable Fonts** Create custom Adobe Creative Cloud app extension apps that interacted with Variable Fonts, by providing other user interfaces for them through [a utility library](https://github.com/kennethormandy/cep-vfstring) created as part of the project.
+- **Fallback support for Variable Fonts** This starter was used to create a fallback for earlier versions of Adobe Illustrator and Adobe InDesign, before they supported Variable Fonts (ex. CC 2015).
+
+> [!NOTE]  
+> This project has not been tested with more recent versions of Adobe Illustrator or InDesign, and was primarily developed for CEP 9 / Adobe Creative Cloud 2020.
 
 ## Getting started
 
@@ -33,11 +45,9 @@ npm install
 
 ## Start developing
 
-```
+```sh
 npm start
 ```
-
-In progress.
 
 - The Variable Font specific part of this plugin: the [CEP Variable Font String](https://github.com/kennethormandy/cep-vfstring) utility library, which helps you parse Creative Cloud font names into usable Variable Font data, and back again.
 - Debugging the plugin UI
@@ -54,15 +64,15 @@ In progress.
 
 ## Exporting
 
-<!-- TODO -->
+To build the extension into a format that can be distributed, run:
+
+```sh
+npm run build
+```
 
 ## Contributing
 
 [See the Contributing guide.](./.github/contributing.md)
-
-## Background
-
-<!-- TODO -->
 
 ## License
 
